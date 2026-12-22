@@ -1,79 +1,144 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personal AI Trainer</title>
+    <title>Personal AI Trainer Pro • Login</title>
+
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <!-- Fontes Google: Inter e Montserrat (mesmas da página principal) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Configuração de Tema e Design Tokens idênticos ao painel principal -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#060608',
+                        surface: '#0f1015',
+                        card: '#161821',
+                        gold: {
+                            400: '#FFE44D',
+                            500: '#FFD700',
+                            600: '#D4AF37',
+                            700: '#AA8811',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
-        :root { --gold: #D4AF37; --black: #0f172a; }
-        body { 
-            font-family: 'Inter', sans-serif; 
-            background-color: var(--black); 
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
+        body {
+            background-color: #060608;
+            color: #e5e7eb;
+            overflow-x: hidden;
         }
-        .gold-text { color: var(--gold); }
-        .gold-btn {
-            background-color: var(--gold);
-            color: black;
-            transition: all 0.3s ease;
+
+        /* Gradiente Dourado Metálico padrão do sistema */
+        .bg-gold-gradient {
+            background: linear-gradient(135deg, #FFD700 0%, #C59B27 100%);
         }
-        .gold-btn:hover:not(:disabled) { background-color: #b8962d; transform: scale(1.02); }
-        .glass-card {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(212, 175, 55, 0.2);
-            padding: 2.5rem;
-            border-radius: 1.5rem;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-        }
+
+        /* Estilo unificado dos campos de formulário */
         .form-input {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            color: white;
-            padding: 0.75rem;
-            border-radius: 0.5rem;
-            outline: none;
+            border: 1px solid #27272a;
+            background-color: #161821;
+            color: #f8fafc;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
             width: 100%;
+            font-size: 0.875rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
-        .form-input:focus { border-color: var(--gold); }
+        .form-input:focus {
+            border-color: #FFD700;
+            outline: none;
+            box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.35);
+        }
     </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col items-center justify-center bg-obsidian bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-900 via-obsidian to-black p-4 antialiased selection:bg-gold-500 selection:text-black">
 
-    <div class="glass-card text-center">
-        <h1 style="font-family: 'Playfair Display', serif;" class="text-4xl gold-text mb-2">Personal AI</h1>
-        <p id="authSubtitle" class="text-gray-400 text-sm mb-8">Autenticação de Segurança</p>
+    <!-- CARD CENTRAL DE AUTENTICAÇÃO -->
+    <div class="w-full max-w-md rounded-2xl border border-zinc-800/90 bg-surface/90 p-7 sm:p-8 shadow-2xl backdrop-blur-xl">
         
-        <div id="authError" class="hidden bg-red-900/40 border border-red-500 text-red-100 text-[11px] p-3 rounded-lg mb-4 text-left"></div>
+        <!-- Cabeçalho com Logotipo PT e Identidade Visual -->
+        <div class="mb-7 text-center">
+            <div class="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl bg-gold-gradient font-display text-lg font-extrabold text-black shadow-lg shadow-gold-500/20">
+                PT
+            </div>
+            <h1 id="authTitle" class="font-display text-2xl font-bold uppercase tracking-wider text-white">
+                Personal Trainer <span class="text-gold-500"> Pro</span>
+            </h1>
+            <p id="authSubtitle" class="mt-1.5 text-xs text-zinc-400">
+                Plataforma de Prescrição & Periodização
+            </p>
+        </div>
 
+        <!-- Alerta de Erro / Feedback -->
+        <div id="authError" class="hidden mb-5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-left text-xs font-medium text-red-300"></div>
+
+        <!-- Formulário de Login / Criação de Conta -->
         <form id="authForm" class="space-y-4">
-            <input type="email" id="email" placeholder="E-mail" required class="form-input">
-            <input type="password" id="password" placeholder="Senha" required class="form-input">
-            
-            <button type="submit" id="submitBtn" class="w-full gold-btn font-bold py-3 rounded-lg mt-4 shadow-lg">
-                Realizar Login
-            </button>
+            <div>
+                <label for="email" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-500">
+                    E-mail Profissional
+                </label>
+                <input type="email" id="email" placeholder="treinador@performance.com" required autocomplete="email" class="form-input placeholder-zinc-500">
+            </div>
+
+            <div>
+                <label for="password" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-500">
+                    Senha de Acesso
+                </label>
+                <div class="relative">
+                    <input type="password" id="password" placeholder="••••••" required minlength="6" autocomplete="current-password" class="form-input pr-11 placeholder-zinc-500">
+                    <button type="button" id="togglePasswordVisibility" class="absolute inset-y-0 right-0 flex items-center px-3.5 text-zinc-400 hover:text-gold-400 transition" title="Mostrar ou ocultar senha">
+                        <svg id="eyeIcon" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" id="submitBtn" class="w-full rounded-xl bg-gold-gradient py-3.5 font-display text-xs font-extrabold uppercase tracking-wider text-black shadow-lg shadow-gold-500/20 hover:brightness-110 active:scale-[0.99] transition disabled:opacity-50 disabled:pointer-events-none">
+                    Entrar no Sistema
+                </button>
+            </div>
         </form>
 
-        <div class="mt-6 text-sm">
-            <span id="toggleText" class="text-gray-500">Novo profissional?</span>
-            <button id="toggleBtn" class="gold-text font-bold ml-1 hover:underline">Criar conta</button>
+        <!-- Alternador entre Login e Cadastro -->
+        <div class="mt-6 border-t border-zinc-800/80 pt-5 text-center text-xs text-zinc-400">
+            <span id="toggleText">Não possui conta?</span>
+            <button type="button" id="toggleBtn" class="ml-1 font-bold text-gold-500 hover:text-gold-400 hover:underline transition">
+                Criar Conta de Treinador
+            </button>
         </div>
     </div>
 
+    <!-- Rodapé Discreto -->
+    <p class="mt-6 text-center text-[11px] text-zinc-600">
+        Ambiente Seguro • Sincronização em Nuvem
+    </p>
+
+    <!-- LÓGICA DE AUTENTICAÇÃO FIREBASE -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
+        // Configuração do projeto Firebase (mesma do painel principal)
         const firebaseConfig = {
             apiKey: "AIzaSyASaxZipSKuPVkc1EmO4Bh5yy8L3uYWPFg",
             authDomain: "personal-ia-dbc76.firebaseapp.com",
@@ -86,26 +151,55 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
 
-        
         const authForm = document.getElementById('authForm');
         const authError = document.getElementById('authError');
+        const authTitle = document.getElementById('authTitle');
+        const authSubtitle = document.getElementById('authSubtitle');
         const submitBtn = document.getElementById('submitBtn');
+        const toggleText = document.getElementById('toggleText');
         const toggleBtn = document.getElementById('toggleBtn');
-        
+        const passwordInput = document.getElementById('password');
+        const togglePasswordVisibility = document.getElementById('togglePasswordVisibility');
+
         let isRegisterMode = false;
 
-        toggleBtn.onclick = () => {
-            isRegisterMode = !isRegisterMode;
-            submitBtn.textContent = isRegisterMode ? 'Registar Novo Acesso' : 'Acessar conta';
-            toggleBtn.textContent = isRegisterMode ? 'Voltar ao Login' : 'Criar conta';
+        // Mostrar / ocultar senha
+        togglePasswordVisibility.onclick = () => {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
         };
 
+        // Alternar entre modo Login e Cadastro
+        toggleBtn.onclick = () => {
+            isRegisterMode = !isRegisterMode;
+            authError.classList.add('hidden');
+
+            if (isRegisterMode) {
+                authTitle.innerHTML = `Criar <span class="text-gold-500">Conta</span>`;
+                authSubtitle.textContent = 'Cadastro de Novo Profissional';
+                submitBtn.textContent = 'Cadastrar Treinador';
+                toggleText.textContent = 'Já possui conta?';
+                toggleBtn.textContent = 'Fazer Login';
+                passwordInput.setAttribute('autocomplete', 'new-password');
+            } else {
+                authTitle.innerHTML = `Personal Trainer <span class="text-gold-500">AI Pro</span>`;
+                authSubtitle.textContent = 'Plataforma de Prescrição & Periodização';
+                submitBtn.textContent = 'Entrar no Sistema';
+                toggleText.textContent = 'Não possui conta?';
+                toggleBtn.textContent = 'Criar Conta de Treinador';
+                passwordInput.setAttribute('autocomplete', 'current-password');
+            }
+        };
+
+        // Submissão do formulário
         authForm.onsubmit = async (e) => {
             e.preventDefault();
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
+            const email = document.getElementById('email').value.trim();
+            const password = passwordInput.value;
+
             authError.classList.add('hidden');
             submitBtn.disabled = true;
+            submitBtn.textContent = isRegisterMode ? 'Criando conta...' : 'Autenticando...';
 
             try {
                 if (isRegisterMode) {
@@ -114,16 +208,27 @@
                     await signInWithEmailAndPassword(auth, email, password);
                 }
             } catch (err) {
-                authError.textContent = "Erro de autenticação: Verifique as credenciais.";
+                let message = 'Erro de autenticação. Verifique suas credenciais.';
+                if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+                    message = 'E-mail ou senha incorretos. Se ainda não tem cadastro, clique em "Criar Conta de Treinador".';
+                } else if (err.code === 'auth/email-already-in-use') {
+                    message = 'Este e-mail já está cadastrado. Clique em "Fazer Login".';
+                } else if (err.code === 'auth/weak-password') {
+                    message = 'A senha deve conter no mínimo 6 caracteres.';
+                } else if (err.code === 'auth/too-many-requests') {
+                    message = 'Muitas tentativas seguidas. Aguarde alguns instantes e tente novamente.';
+                }
+
+                authError.textContent = message;
                 authError.classList.remove('hidden');
                 submitBtn.disabled = false;
+                submitBtn.textContent = isRegisterMode ? 'Cadastrar Treinador' : 'Entrar no Sistema';
             }
         };
 
-        // REDIRECIONAMENTO AO LOGAR
+        // Redirecionamento automático ao autenticar
         onAuthStateChanged(auth, (user) => {
             if (user) {
-                console.log("Sucesso! Redirecionando...");
                 window.location.href = 'personalia.html';
             }
         });

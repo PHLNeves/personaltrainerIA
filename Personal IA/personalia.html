@@ -1,201 +1,418 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Personal AI Trainer - Gerador de Treinos</title>
-    
-    <!-- Carregamento da api -->
+    <title>Personal AI Trainer Pro • Prescrição & Periodização</title>
+
+    <!-- Carregamento da API Gemini -->
     <script src="config.js"></script>
-    
+
+    <!-- Tailwind CSS & Bibliotecas -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#060608',
+                        surface: '#0f1015',
+                        card: '#161821',
+                        gold: {
+                            400: '#FFE44D',
+                            500: '#FFD700',
+                            600: '#D4AF37',
+                            700: '#AA8811',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; }
-        .form-input { border: 1px solid #334155; background-color: #1e293b; color: #f8fafc; padding: 0.6rem 1rem; border-radius: 0.5rem; width: 100%; transition: all 0.2s; }
-        .form-input:focus { border-color: #eab308; outline: none; box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.2); }
-        .tab-btn { border-bottom: 3px solid transparent; color: #94a3b8; font-weight: 500; transition: all 0.2s; padding: 1rem 1.5rem; }
-        .tab-btn.active { border-bottom: 3px solid #eab308; color: #eab308; font-weight: 700; }
-        
-        /* Estilização da Tabela Gerada pela IA */
-        #treinoOutput table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: #1e293b; border-radius: 8px; overflow: hidden; }
-        #treinoOutput th { background: #334155; color: #eab308; padding: 12px; text-align: left; font-weight: 600; border-bottom: 2px solid #0f172a; }
-        #treinoOutput td { border-bottom: 1px solid #334155; padding: 12px; color: #cbd5e1; }
-        #treinoOutput tr:hover { background: rgba(234, 179, 8, 0.05); }
-        
-        /* Estilo visual para indicar que é editável */
+        body {
+            background-color: #060608;
+            color: #e5e7eb;
+            overflow-x: hidden;
+        }
+
+        .bg-gold-gradient {
+            background: linear-gradient(135deg, #FFD700 0%, #C59B27 100%);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f1015; }
+        ::-webkit-scrollbar-thumb { background: #2d3142; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #FFD700; }
+
+        .form-input {
+            border: 1px solid #27272a;
+            background-color: #161821;
+            color: #f8fafc;
+            padding: 0.625rem 0.875rem;
+            border-radius: 0.75rem;
+            width: 100%;
+            font-size: 0.875rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-input:focus {
+            border-color: #FFD700;
+            outline: none;
+            box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.35);
+        }
+
+        /* Estilização da Tabela e Blocos Gerados pela IA */
+        #treinoOutput h1, #treinoOutput h2, #treinoOutput h3 {
+            font-family: 'Montserrat', sans-serif;
+            color: #FFD700;
+            font-weight: 700;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        #treinoOutput p {
+            color: #d4d4d8;
+            line-height: 1.6;
+            margin-bottom: 0.75rem;
+        }
+        #treinoOutput table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0 1.5rem 0;
+            background: #0f1015;
+            border-radius: 10px;
+            overflow: hidden;
+            font-size: 0.875rem;
+        }
+        #treinoOutput th {
+            background: #1a1d28;
+            color: #FFD700;
+            padding: 12px 14px;
+            text-align: left;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 2px solid #2a2e3f;
+        }
+        #treinoOutput td {
+            border-bottom: 1px solid #1f222e;
+            padding: 12px 14px;
+            color: #e2e8f0;
+            vertical-align: top;
+        }
+        #treinoOutput tr:hover td {
+            background: rgba(255, 215, 0, 0.04);
+        }
+
         #treinoOutput[contenteditable="true"]:focus {
             outline: none;
-            border: 1px solid #eab308;
-            border-radius: 8px;
         }
 
         .hidden-el { display: none; }
     </style>
 </head>
-<body class="min-h-screen p-4 sm:p-8">
+<body class="min-h-screen flex flex-col antialiased selection:bg-gold-500 selection:text-black">
 
-    <!-- Overlay de Carregamento -->
-    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/90 flex items-center justify-center z-50 hidden text-center">
-        <div class="flex flex-col items-center p-6">
-            <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-yellow-500 mb-4"></div>
-            <p class="text-yellow-500 font-bold text-lg">O treino está sendo gerado com base no histórico.</p>
-            <p class="text-slate-400 text-sm mt-2">Analisando progressão de carga e volume...</p>
+    <!-- OVERLAY DE CARREGAMENTO DA IA -->
+    <div id="loadingOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/90 backdrop-blur-md text-center p-4">
+        <div class="flex flex-col items-center rounded-2xl border border-zinc-800 bg-surface p-8 shadow-2xl max-w-sm w-full">
+            <div class="h-12 w-12 animate-spin rounded-full border-4 border-zinc-800 border-t-gold-500 mb-4"></div>
+            <p class="font-display text-sm font-bold uppercase tracking-wider text-gold-500">Prescrevendo Treino...</p>
+            <p id="aiProgressText" class="text-xs text-zinc-400 mt-1.5">Analisando histórico, progressão de carga e volume...</p>
         </div>
     </div>
 
-    <header class="text-center mb-8 relative">
-        <div class="absolute top-0 right-0 flex flex-col items-end gap-1">
-            <span id="userDisplay" class="text-[10px] text-slate-500 font-medium"></span> 
-            <button id="logoutBtn" class="bg-red-900/20 text-red-400 border border-red-500/30 px-4 py-2 rounded-lg text-xs font-bold hover:bg-red-500/20 transition">
-                Logout
-            </button>
+    <!-- BARRA SUPERIOR FIXA -->
+    <header class="sticky top-0 z-30 border-b border-zinc-800/80 bg-surface/90 backdrop-blur-md">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-gold-gradient font-display font-extrabold text-black text-sm shadow-md shadow-gold-500/20">
+                    PT
+                </div>
+                <div>
+                    <span class="font-display text-sm font-bold tracking-wide text-white uppercase block leading-none">
+                        Personal Trainer <span class="text-gold-500">AI Pro</span>
+                    </span>
+                    <span id="userDisplay" class="text-[11px] text-zinc-400">Conectando...</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Status da Nuvem ao Vivo -->
+                <div class="flex items-center gap-1.5 rounded-full border border-zinc-800 bg-card px-3 py-1 text-[11px] font-medium text-zinc-300">
+                    <span id="cloudDot" class="h-2 w-2 rounded-full bg-yellow-500 animate-pulse"></span>
+                    <span id="authStatus">Conectando...</span>
+                </div>
+
+                <button type="button" id="newClientBtn" class="rounded-lg border border-gold-500/50 bg-gold-500/10 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500 hover:text-black transition">
+                    + Novo Aluno
+                </button>
+
+                <button type="button" id="logoutBtn" class="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-red-500/20 hover:text-red-400 transition">
+                    Sair
+                </button>
+            </div>
         </div>
-        <h1 class="text-4xl font-extrabold text-yellow-500">Personal Trainer AI</h1>
-        <p class="text-slate-400 mt-2">Treinos Avançados com Memória de Progressão</p>
     </header>
 
-    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <!-- Coluna Esquerda: Formulário Detalhado -->
-        <div class="lg:col-span-4 space-y-6">
-            <div class="bg-slate-800 p-6 rounded-2xl shadow-xl border border-yellow-700/50">
-                <h2 class="text-2xl font-bold text-yellow-400 mb-6 border-b border-slate-700 pb-3">Dados do Cliente</h2>
-                <form id="clientForm" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Nome</label>
-                        <input type="text" id="clientName" required class="form-input mt-1">
+    <!-- NOTIFICAÇÕES TOAST -->
+    <div id="toastContainer" class="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6"></div>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- COLUNA ESQUERDA: FORMULÁRIO & LISTA DE ALUNOS -->
+            <div class="lg:col-span-4 space-y-6">
+
+                <!-- Card: Dados do Cliente -->
+                <div class="rounded-2xl border border-zinc-800/80 bg-surface p-5 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-5">
+                        <h2 class="font-display text-sm font-bold uppercase tracking-wider text-gold-500">Dados do Aluno</h2>
+                        <span id="editingBadge" class="hidden rounded-md border border-gold-500/30 bg-gold-500/15 px-2 py-0.5 text-[10px] font-semibold text-gold-400">
+                            Perfil Ativo
+                        </span>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-4">
+                    <form id="clientForm" class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-300">Gênero</label>
-                            <select id="clientGender" required class="form-input mt-1">
-                                <option value="Masculino">Masculino</option>
-                                <option value="Feminino">Feminino</option>
+                            <label for="clientName" class="mb-1.5 block text-xs font-semibold text-zinc-300">Nome Completo *</label>
+                            <input type="text" id="clientName" placeholder="Ex: Lucas Mendes" required class="form-input">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="clientGender" class="mb-1.5 block text-xs font-semibold text-zinc-300">Gênero</label>
+                                <select id="clientGender" required class="form-input">
+                                    <option value="Masculino">Masculino</option>
+                                    <option value="Feminino">Feminino</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="clientAge" class="mb-1.5 block text-xs font-semibold text-zinc-300">Idade *</label>
+                                <input type="number" id="clientAge" placeholder="28" required class="form-input" min="15" max="100">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="clientLevel" class="mb-1.5 block text-xs font-semibold text-zinc-300">Nível de Treinamento</label>
+                            <select id="clientLevel" required class="form-input">
+                                <option value="Iniciante">Iniciante</option>
+                                <option value="Iniciante Avançado">Iniciante Avançado</option>
+                                <option value="Intermediário" selected>Intermediário</option>
+                                <option value="Intermediário Avançado">Intermediário Avançado</option>
+                                <option value="Avançado">Avançado</option>
                             </select>
                         </div>
+
                         <div>
-                            <label class="block text-sm font-medium text-gray-300">Idade</label>
-                            <input type="number" id="clientAge" required class="form-input mt-1" min="15">
+                            <label for="clientGoal" class="mb-1.5 block text-xs font-semibold text-zinc-300">Objetivo Principal</label>
+                            <select id="clientGoal" required class="form-input">
+                                <option value="Hipertrofia Geral">Hipertrofia Geral</option>
+                                <option value="Hipertrofia Estética">Hipertrofia Estética</option>
+                                <option value="Hipertrofia Funcional">Hipertrofia Funcional</option>
+                                <option value="Força Máxima">Força Máxima</option>
+                                <option value="Força Explosiva">Força Explosiva</option>
+                                <option value="Resistência Muscular">Resistência Muscular</option>
+                                <option value="Perda de Gordura">Perda de Gordura</option>
+                                <option value="Condicionamento Geral">Condicionamento Geral</option>
+                                <option value="Reabilitação">Reabilitação</option>
+                                <option value="Outro (Especificar)">Outro (Especificar)</option>
+                            </select>
+                            <input type="text" id="clientCustomGoal" placeholder="Especifique o objetivo..." class="form-input mt-2 hidden-el">
                         </div>
-                    </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Nível</label>
-                        <select id="clientLevel" required class="form-input mt-1">
-                            <option value="Iniciante">Iniciante</option>
-                            <option value="Iniciante Avançado">Iniciante Avançado</option>
-                            <option value="Intermediário" selected>Intermediário</option>
-                            <option value="Intermediário Avançado">Intermediário Avançado</option>
-                            <option value="Avançado">Avançado</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Objetivo</label>
-                        <select id="clientGoal" required class="form-input mt-1">
-                            <option value="Hipertrofia Geral">Hipertrofia Geral</option>
-                            <option value="Hipertrofia Estética">Hipertrofia Estética</option>
-                            <option value="Hipertrofia Funcional">Hipertrofia Funcional</option>
-                            <option value="Força Máxima">Força Máxima</option>
-                            <option value="Força Explosiva">Força Explosiva</option>
-                            <option value="Resistência Muscular">Resistência Muscular</option>
-                            <option value="Perda de Gordura">Perda de Gordura</option>
-                            <option value="Condicionamento Geral">Condicionamento Geral</option>
-                            <option value="Reabilitação">Reabilitação</option>
-                            <option value="Outro (Especificar)">Outro (Especificar)</option>
-                        </select>
-                        <input type="text" id="clientCustomGoal" placeholder="Especifique o objetivo..." class="form-input mt-1 hidden-el">
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Split (Divisão)</label>
-                        <select id="clientSplit" required class="form-input mt-1">
-                            <option value="Full Body">Full Body</option>
-                            <option value="Upper/Lower">Upper/Lower</option>
-                            <option value="Push/Pull/Legs" selected>Push/Pull/Legs</option>
-                            <option value="Torso e Membros">Torso e Membros</option>
-                            <option value="Foco em Braços">Foco em Braços</option>
-                            <option value="Foco em Membros Inferiores">Foco em Membros Inferiores</option>
-                            <option value="Outro (Especificar Split)">Outro (Especificar Split)</option>
-                        </select>
-                        <textarea id="clientCustomSplit" placeholder="Especifique a divisão..." class="form-input mt-1 h-12 hidden-el"></textarea>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-300">Dias/Semana</label>
-                            <input type="number" id="clientDays" required class="form-input mt-1" min="1" max="7" value="4">
+                            <label for="clientSplit" class="mb-1.5 block text-xs font-semibold text-zinc-300">Split (Divisão de Treino)</label>
+                            <select id="clientSplit" required class="form-input">
+                                <option value="Full Body">Full Body</option>
+                                <option value="Upper/Lower">Upper/Lower</option>
+                                <option value="Push/Pull/Legs" selected>Push/Pull/Legs</option>
+                                <option value="Torso e Membros">Torso e Membros</option>
+                                <option value="Foco em Braços">Foco em Braços</option>
+                                <option value="Foco em Membros Inferiores">Foco em Membros Inferiores</option>
+                                <option value="Outro (Especificar Split)">Outro (Especificar Split)</option>
+                            </select>
+                            <textarea id="clientCustomSplit" placeholder="Especifique a divisão..." class="form-input mt-2 h-14 hidden-el"></textarea>
                         </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="clientDays" class="mb-1.5 block text-xs font-semibold text-zinc-300">Dias / Semana</label>
+                                <input type="number" id="clientDays" required class="form-input" min="1" max="7" value="4">
+                            </div>
+                            <div>
+                                <label for="clientCycleTime" class="mb-1.5 block text-xs font-semibold text-zinc-300">Ciclo (Semanas)</label>
+                                <input type="number" id="clientCycleTime" required class="form-input" min="2" max="12" value="4">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="clientStartDate" class="mb-1.5 block text-xs font-semibold text-zinc-300">Data de Início</label>
+                                <input type="date" id="clientStartDate" class="form-input [color-scheme:dark]">
+                            </div>
+                            <div>
+                                <label for="clientEndDate" class="mb-1.5 block text-xs font-semibold text-zinc-300">Data Final Prevista</label>
+                                <input type="date" id="clientEndDate" class="form-input [color-scheme:dark]">
+                            </div>
+                        </div>
+
                         <div>
-                            <label class="block text-sm font-medium text-gray-300">Ciclo (Semanas)</label>
-                            <input type="number" id="clientCycleTime" required class="form-input mt-1" min="2" max="12" value="4">
+                            <label for="clientEquipment" class="mb-1.5 block text-xs font-semibold text-zinc-300">Equipamento Disponível</label>
+                            <select id="clientEquipment" required class="form-input">
+                                <option value="Academia Completa" selected>Academia Completa</option>
+                                <option value="Academia Básica">Academia Básica</option>
+                                <option value="Estúdio Funcional">Estúdio Funcional</option>
+                                <option value="Halteres e Elásticos">Halteres e Elásticos</option>
+                                <option value="Peso do Corpo">Peso do Corpo</option>
+                                <option value="Outro (Especificar Equipamento)">Outro (Especificar Equipamento)</option>
+                            </select>
+                            <textarea id="clientCustomEquipment" placeholder="Especifique o equipamento..." class="form-input mt-2 h-14 hidden-el"></textarea>
                         </div>
+
+                        <div>
+                            <label for="clientPreviousWorkout" class="mb-1.5 block text-xs font-semibold text-zinc-300">Histórico / Notas do Professor</label>
+                            <textarea id="clientPreviousWorkout" class="form-input h-20" placeholder="A IA usará o treino salvo + estas notas para progredir..."></textarea>
+                        </div>
+
+                        <div>
+                            <label for="clientLimitations" class="mb-1.5 block text-xs font-semibold text-zinc-300">Limitações / Patologias</label>
+                            <textarea id="clientLimitations" class="form-input h-20" placeholder="Lesões, dores articulares, restrições..."></textarea>
+                        </div>
+
+                        <div class="pt-2 space-y-2.5">
+                            <button type="submit" id="generateBtn" class="w-full rounded-xl bg-gold-gradient py-3.5 font-display text-xs font-extrabold uppercase tracking-wider text-black shadow-lg shadow-gold-500/20 hover:brightness-110 active:scale-[0.99] transition disabled:opacity-50">
+                                Gerar Próximo Treino
+                            </button>
+                            <button type="button" id="saveProfileOnlyBtn" class="w-full rounded-xl border border-zinc-700 bg-card py-2.5 font-display text-xs font-bold uppercase tracking-wider text-zinc-200 hover:border-gold-500 hover:text-gold-400 transition">
+                                💾 Salvar Dados e Treino
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Card: Alunos Salvos -->
+                <div class="rounded-2xl border border-zinc-800/80 bg-surface p-5 shadow-xl">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-3 mb-3">
+                        <h3 class="font-display text-xs font-bold uppercase tracking-wider text-gold-500">
+                            Alunos Salvos <span id="clientsCountBadge" class="ml-1 text-zinc-400 font-mono">(0)</span>
+                        </h3>
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Equipamento Disponível</label>
-                        <select id="clientEquipment" required class="form-input mt-1">
-                            <option value="Academia Completa" selected>Academia Completa</option>
-                            <option value="Academia Básica">Academia Básica</option>
-                            <option value="Estúdio Funcional">Estúdio Funcional</option>
-                            <option value="Halteres e Elásticos">Halteres e Elásticos</option>
-                            <option value="Peso do Corpo">Peso do Corpo</option>
-                            <option value="Outro (Especificar Equipamento)">Outro (Especificar Equipamento)</option>
-                        </select>
-                        <textarea id="clientCustomEquipment" placeholder="Especifique o equipamento..." class="form-input mt-1 h-12 hidden-el"></textarea>
+                    <div class="mb-3">
+                        <input type="text" id="searchClientsInput" placeholder="Buscar aluno por nome ou objetivo..." class="form-input text-xs py-2">
                     </div>
 
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Histórico/Notas do Professor</label>
-                        <textarea id="clientPreviousWorkout" class="form-input mt-1 h-20" placeholder="A IA usará o treino salvo + estas notas para progredir..."></textarea>
+                    <div id="clientsList" class="space-y-2 max-h-72 overflow-y-auto pr-1 text-sm">
+                        <div class="text-zinc-500 italic text-xs text-center py-4">Carregando histórico...</div>
                     </div>
-
-                    <div>
-                        <label class="block text-sm font-medium text-gray-300">Limitações</label>
-                        <textarea id="clientLimitations" class="form-input mt-1 h-20" placeholder="Lesões, dores, patologias..."></textarea>
-                    </div>
-
-                    <div class="flex flex-col space-y-3 mt-6">
-                        <button type="submit" id="generateBtn" class="w-full bg-yellow-500 text-slate-900 font-bold py-3 rounded-xl hover:bg-yellow-600 transition shadow-xl disabled:opacity-50">Gerar Próximo Treino</button>
-                    </div>
-                    <div id="authStatus" class="text-center text-sm mt-2 text-yellow-500 italic">Conectando...</div>
-                </form>
+                </div>
             </div>
 
-            <div class="bg-slate-800 p-6 rounded-2xl shadow-lg border border-slate-700">
-                <h3 class="font-bold text-slate-300 mb-4 flex justify-between items-center">
-                    <span>Alunos Salvos</span>
-                    <button id="newClientBtn" class="text-xs text-yellow-500 underline">Novo Cliente</button>
-                </h3>
-                <div id="clientsList" class="space-y-2 max-h-60 overflow-y-auto text-sm">
-                    <div class="text-slate-500 italic">Carregando histórico...</div>
+            <!-- COLUNA DIREITA: PRESCRIÇÃO GERADA & PROGRESSÃO DE CARGAS -->
+            <div class="lg:col-span-8 space-y-6">
+                <div class="rounded-2xl border border-zinc-800/80 bg-surface shadow-xl overflow-hidden flex flex-col">
+                    <!-- Barra de Ferramentas do Treino -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-card/80 px-5 py-3.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="h-2.5 w-2.5 rounded-full bg-gold-500 shrink-0"></span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 id="displayClientName" class="font-display text-base font-bold text-white truncate">Nova Prescrição</h2>
+                                    <span id="displayPeriodBadge" class="hidden rounded-md border border-gold-500/30 bg-gold-500/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-gold-400"></span>
+                                </div>
+                                <span id="displayClientMeta" class="text-[11px] text-zinc-400 block truncate">Clique no texto abaixo para editar diretamente • Auto-save ativo</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="whatsappBtn" disabled class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 hover:bg-emerald-500 hover:text-black transition disabled:opacity-40 disabled:pointer-events-none">
+                                Copiar p/ WhatsApp
+                            </button>
+                            <button type="button" id="pdfBtn" disabled class="rounded-lg border border-gold-500/40 bg-gold-500/10 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500 hover:text-black transition disabled:opacity-40 disabled:pointer-events-none">
+                                Exportar PDF
+                            </button>
+                            <button type="button" id="saveBtn" disabled class="rounded-lg bg-gold-gradient px-3.5 py-1.5 font-display text-xs font-bold uppercase text-black hover:brightness-110 transition disabled:opacity-40 disabled:pointer-events-none">
+                                Salvar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Área Editável -->
+                    <div id="treinoOutput" contenteditable="true" class="min-h-[460px] p-5 sm:p-7 text-sm text-zinc-400 italic overflow-x-auto">
+                        <div class="flex h-80 flex-col items-center justify-center text-center text-zinc-500 not-italic">
+                            <svg class="mb-3 h-10 w-10 text-zinc-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <p class="font-medium text-zinc-300">Nenhuma prescrição carregada</p>
+                            <p class="mt-1 max-w-md text-xs text-zinc-500">
+                                Selecione um aluno salvo à esquerda ou preencha os dados para gerar um novo plano. Se o aluno já tiver treino salvo, a IA evoluirá a partir dele.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABELINHA DE PROGRESSÃO DE CARGAS -->
+                <div id="loadProgressionCard" class="rounded-2xl border border-zinc-800/80 bg-surface shadow-xl overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-card/80 px-5 py-3.5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                            <div>
+                                <h3 class="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-gold-500">Progressão de Cargas por Exercício</h3>
+                                <span class="text-[11px] text-zinc-400 block">Registre os pesos (kg) por semana • Cálculo automático de evolução</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="importExercisesBtn" class="rounded-lg border border-zinc-700 bg-surface px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-gold-500 hover:text-gold-400 transition" title="Importar exercícios da tabela acima">
+                                ↻ Puxar do Treino
+                            </button>
+                            <button type="button" id="addProgressionRowBtn" class="rounded-lg border border-gold-500/50 bg-gold-500/10 px-3 py-1.5 text-xs font-semibold text-gold-400 hover:bg-gold-500 hover:text-black transition">
+                                + Exercício
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-card/60 border-b border-zinc-800 font-display text-[11px] uppercase tracking-wider text-gold-500">
+                                    <th class="py-3 px-4 min-w-[180px]">Exercício</th>
+                                    <th class="py-3 px-2.5 text-center min-w-[82px]">Inicial</th>
+                                    <th class="py-3 px-2.5 text-center min-w-[82px]">Sem 1</th>
+                                    <th class="py-3 px-2.5 text-center min-w-[82px]">Sem 2</th>
+                                    <th class="py-3 px-2.5 text-center min-w-[82px]">Sem 3</th>
+                                    <th class="py-3 px-2.5 text-center min-w-[88px]">Sem 4 / Atual</th>
+                                    <th class="py-3 px-3 text-center min-w-[105px]">Evolução</th>
+                                    <th class="py-3 px-2 text-center w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="loadProgressionBody" class="divide-y divide-zinc-800/70"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
+    </main>
 
-        <!-- Coluna Direita: Resultados -->
-        <div class="lg:col-span-8 space-y-6">
-            <div class="bg-slate-800 rounded-2xl shadow-xl border border-slate-700 overflow-hidden">
-                <div class="flex border-b border-slate-700 bg-slate-900/50">
-                    <button id="tabTreino" class="tab-btn active">Treino Gerado</button>
-                </div>
-
-                <div class="p-6">
-                    <div id="contentTreino">
-                        <div class="flex justify-between items-center mb-6">
-                            <h2 class="text-2xl font-bold text-yellow-500" id="displayClientName">Nova Prescrição</h2>
-                            <div class="flex gap-2">
-                                <button id="pdfBtn" disabled class="bg-slate-700 text-slate-300 py-2 px-4 rounded-lg text-sm font-bold hover:bg-slate-600 disabled:opacity-50">PDF</button>
-                                <button id="saveBtn" disabled class="bg-slate-700 text-slate-300 py-2 px-4 rounded-lg text-sm font-bold hover:bg-slate-600 disabled:opacity-50">Salvar</button>
-                            </div>
-                        </div>
-                        <div id="treinoOutput" contenteditable="true" class="min-h-[400px] border-t border-slate-700 pt-4 text-slate-500 italic">
-                            Selecione um aluno ou preencha os dados para gerar um novo plano. Se o aluno já tiver treino salvo, a IA irá evoluir a partir dele. Você pode clicar e digitar aqui para editar o treino gerado.
-                        </div>
-                    </div>
-                </div>
+    <!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+        <div class="w-full max-w-sm rounded-2xl border border-zinc-800 bg-surface p-6 text-center shadow-2xl">
+            <h3 class="font-display text-base font-bold uppercase text-white">Confirmar Exclusão</h3>
+            <p id="confirmModalText" class="mt-2 text-xs text-zinc-400">Tem certeza que deseja remover este aluno?</p>
+            <div class="mt-6 flex gap-3">
+                <button type="button" id="confirmNoBtn" class="flex-1 rounded-xl border border-zinc-700 bg-card py-2.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition">Cancelar</button>
+                <button type="button" id="confirmYesBtn" class="flex-1 rounded-xl bg-red-600 py-2.5 text-xs font-bold text-white hover:bg-red-500 transition">Excluir</button>
             </div>
         </div>
     </div>
@@ -203,7 +420,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, collection, query, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, collection, query, onSnapshot, serverTimestamp, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyASaxZipSKuPVkc1EmO4Bh5yy8L3uYWPFg",
@@ -216,11 +433,283 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
+
         let user = null;
         let activeClientId = null;
         let currentHtml = "";
-        let lastWorkoutContent = ""; 
+        let lastWorkoutContent = "";
+        let allClientsCache = [];
+        let autoSaveTimer = null;
+        let loadProgressionRows = [];
 
+        // --- HELPERS DE DATAS & PROGRESSÃO DE CARGAS ---
+        function formatDateBR(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return '';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function updatePeriodBadge() {
+            const badge = document.getElementById('displayPeriodBadge');
+            if (!badge) return;
+            const startVal = document.getElementById('clientStartDate')?.value;
+            const endVal = document.getElementById('clientEndDate')?.value;
+
+            if (startVal || endVal) {
+                const startTxt = startVal ? formatDateBR(startVal) : '--';
+                const endTxt = endVal ? formatDateBR(endVal) : '--';
+                badge.textContent = `📅 ${startTxt} → ${endTxt}`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function calculateEndDateFromStart() {
+            const startInput = document.getElementById('clientStartDate');
+            const endInput = document.getElementById('clientEndDate');
+            const weeks = parseInt(document.getElementById('clientCycleTime')?.value || '4', 10) || 4;
+
+            if (startInput?.value && endInput) {
+                const [y, m, d] = startInput.value.split('-').map(Number);
+                const dt = new Date(y, m - 1, d);
+                dt.setDate(dt.getDate() + (weeks * 7) - 1);
+                const endIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                endInput.value = endIso;
+            }
+            updatePeriodBadge();
+        }
+
+        function setDefaultCycleDates() {
+            const startInput = document.getElementById('clientStartDate');
+            if (startInput) {
+                const now = new Date();
+                startInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                calculateEndDateFromStart();
+            }
+        }
+
+        function parseNumericLoad(val) {
+            if (val === null || val === undefined) return null;
+            const match = String(val).replace(',', '.').match(/-?\d+(\.\d+)?/);
+            return match ? parseFloat(match[0]) : null;
+        }
+
+        function computeProgressionBadge(row) {
+            const baseline = parseNumericLoad(row.initial) ?? parseNumericLoad(row.w1);
+            const latest = parseNumericLoad(row.w4) ?? parseNumericLoad(row.w3) ?? parseNumericLoad(row.w2) ?? parseNumericLoad(row.w1);
+
+            if (baseline === null || latest === null) {
+                return `<span class="text-zinc-500 font-mono">--</span>`;
+            }
+
+            const diff = +(latest - baseline).toFixed(1);
+            if (diff > 0) {
+                const pct = baseline > 0 ? Math.round((diff / baseline) * 100) : 0;
+                return `<span class="inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-400">+${diff}kg${pct ? ` (${pct}%)` : ''}</span>`;
+            } else if (diff < 0) {
+                return `<span class="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-400">${diff}kg</span>`;
+            }
+            return `<span class="inline-flex items-center rounded-md border border-zinc-700 bg-card px-2 py-0.5 font-mono text-[11px] text-zinc-400">0 kg</span>`;
+        }
+
+        function triggerProgressionAutoSave() {
+            if (!activeClientId || !user) return;
+            if (autoSaveTimer) clearTimeout(autoSaveTimer);
+            setCloudStatus('syncing', 'Salvando cargas...');
+            autoSaveTimer = setTimeout(() => {
+                persistClientData(true);
+            }, 800);
+        }
+
+        function escapeAttrVal(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderLoadProgressionTable() {
+            const tbody = document.getElementById('loadProgressionBody');
+            if (!tbody) return;
+
+            if (!Array.isArray(loadProgressionRows) || loadProgressionRows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 px-4 text-center text-xs text-zinc-500">
+                            Nenhum exercício registrado na tabela de cargas. Clique em <strong class="text-gold-400">+ Exercício</strong> ou em <strong class="text-zinc-300">↻ Puxar do Treino</strong>.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = loadProgressionRows.map((row, idx) => `
+                <tr class="hover:bg-card/40 transition">
+                    <td class="py-2 px-3">
+                        <input type="text" data-row="${idx}" data-field="exercise" value="${escapeAttrVal(row.exercise)}" placeholder="Nome do exercício..." class="prog-input w-full rounded-lg border border-zinc-800 bg-card px-2.5 py-1.5 text-xs font-medium text-white placeholder-zinc-500 focus:border-gold-500 focus:outline-none">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" data-row="${idx}" data-field="initial" value="${escapeAttrVal(row.initial)}" placeholder="20kg" class="prog-input w-full rounded-lg border border-zinc-800 bg-card px-2 py-1.5 text-center font-mono text-xs text-zinc-200 placeholder-zinc-600 focus:border-gold-500 focus:outline-none">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" data-row="${idx}" data-field="w1" value="${escapeAttrVal(row.w1)}" placeholder="20kg" class="prog-input w-full rounded-lg border border-zinc-800 bg-card px-2 py-1.5 text-center font-mono text-xs text-zinc-200 placeholder-zinc-600 focus:border-gold-500 focus:outline-none">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" data-row="${idx}" data-field="w2" value="${escapeAttrVal(row.w2)}" placeholder="22kg" class="prog-input w-full rounded-lg border border-zinc-800 bg-card px-2 py-1.5 text-center font-mono text-xs text-zinc-200 placeholder-zinc-600 focus:border-gold-500 focus:outline-none">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" data-row="${idx}" data-field="w3" value="${escapeAttrVal(row.w3)}" placeholder="24kg" class="prog-input w-full rounded-lg border border-zinc-800 bg-card px-2 py-1.5 text-center font-mono text-xs text-zinc-200 placeholder-zinc-600 focus:border-gold-500 focus:outline-none">
+                    </td>
+                    <td class="py-2 px-1.5">
+                        <input type="text" data-row="${idx}" data-field="w4" value="${escapeAttrVal(row.w4)}" placeholder="25kg" class="prog-input w-full rounded-lg border border-zinc-800 bg-card px-2 py-1.5 text-center font-mono text-xs font-semibold text-gold-400 placeholder-zinc-600 focus:border-gold-500 focus:outline-none">
+                    </td>
+                    <td id="prog-evo-${idx}" class="py-2 px-2 text-center">
+                        ${computeProgressionBadge(row)}
+                    </td>
+                    <td class="py-2 px-2 text-center">
+                        <button type="button" data-del-row="${idx}" class="del-prog-btn rounded-lg p-1 text-zinc-500 hover:bg-red-500/15 hover:text-red-400 transition" title="Remover exercício">
+                            &times;
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            tbody.querySelectorAll('.prog-input').forEach(inp => {
+                inp.addEventListener('input', (e) => {
+                    const rIdx = parseInt(e.target.getAttribute('data-row'), 10);
+                    const field = e.target.getAttribute('data-field');
+                    if (!loadProgressionRows[rIdx]) return;
+                    loadProgressionRows[rIdx][field] = e.target.value;
+                    const evoCell = document.getElementById(`prog-evo-${rIdx}`);
+                    if (evoCell) evoCell.innerHTML = computeProgressionBadge(loadProgressionRows[rIdx]);
+                    triggerProgressionAutoSave();
+                });
+            });
+
+            tbody.querySelectorAll('.del-prog-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const rIdx = parseInt(e.currentTarget.getAttribute('data-del-row'), 10);
+                    loadProgressionRows.splice(rIdx, 1);
+                    renderLoadProgressionTable();
+                    triggerProgressionAutoSave();
+                });
+            });
+        }
+
+        function importExercisesFromPlan(silent = false) {
+            const out = document.getElementById('treinoOutput');
+            if (!out) return;
+            const tables = Array.from(out.querySelectorAll('table'));
+            if (tables.length === 0) {
+                if (!silent) showToast("Nenhuma tabela de treino encontrada acima para importar.", true);
+                return;
+            }
+
+            const existingNames = new Set(loadProgressionRows.map(r => (r.exercise || '').trim().toLowerCase()));
+            let addedCount = 0;
+
+            tables.forEach(table => {
+                const rows = Array.from(table.querySelectorAll('tbody tr, tr'));
+                rows.forEach(tr => {
+                    const tds = tr.querySelectorAll('td');
+                    if (tds.length === 0) return;
+                    const exName = tds[0].innerText.trim();
+                    if (!exName || exName.toLowerCase() === 'exercício') return;
+                    if (!existingNames.has(exName.toLowerCase())) {
+                        existingNames.add(exName.toLowerCase());
+                        loadProgressionRows.push({
+                            exercise: exName,
+                            initial: '',
+                            w1: '',
+                            w2: '',
+                            w3: '',
+                            w4: ''
+                        });
+                        addedCount++;
+                    }
+                });
+            });
+
+            renderLoadProgressionTable();
+            if (addedCount > 0) {
+                triggerProgressionAutoSave();
+                if (!silent) showToast(`${addedCount} exercício(s) importado(s) para a tabela de cargas!`);
+            } else if (!silent) {
+                showToast("Todos os exercícios do treino já estão na tabela.");
+            }
+        }
+
+        // --- HELPERS DE UI ---
+        function setCloudStatus(state, text) {
+            const dot = document.getElementById('cloudDot');
+            const label = document.getElementById('authStatus');
+            if (!dot || !label) return;
+            label.textContent = text;
+            dot.className = 'h-2 w-2 rounded-full ';
+            if (state === 'ok') dot.className += 'bg-emerald-500';
+            else if (state === 'error') dot.className += 'bg-red-500';
+            else dot.className += 'bg-yellow-500 animate-pulse';
+        }
+
+        function showToast(message, isError = false) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            container.innerHTML = `
+                <div class="flex items-center justify-between rounded-xl border ${isError ? 'border-red-500/40 bg-red-500/10 text-red-300' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'} px-4 py-3 text-xs font-medium shadow-lg">
+                    <span>${message}</span>
+                    <button type="button" onclick="this.parentElement.remove()" class="ml-4 text-sm font-bold opacity-70 hover:opacity-100">&times;</button>
+                </div>`;
+            if (!isError) {
+                setTimeout(() => { container.innerHTML = ''; }, 4500);
+            }
+        }
+
+        function customConfirm(message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('confirmModalText').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    resolve(result);
+                };
+                document.getElementById('confirmYesBtn').onclick = () => cleanup(true);
+                document.getElementById('confirmNoBtn').onclick = () => cleanup(false);
+            });
+        }
+
+        function updateGenerateButtonLabel() {
+            const btn = document.getElementById('generateBtn');
+            if (!btn) return;
+            btn.textContent = (activeClientId && lastWorkoutContent)
+                ? "Gerar Próximo Treino (Com Progressão)"
+                : "Gerar Próximo Treino";
+        }
+
+        function setSelectWithCustom(selectId, customInputId, savedValue, customTriggerValue) {
+            const selectEl = document.getElementById(selectId);
+            const customEl = document.getElementById(customInputId);
+            if (!selectEl || !customEl) return;
+
+            if (!savedValue) {
+                selectEl.selectedIndex = 0;
+                customEl.classList.add('hidden-el');
+                customEl.value = '';
+                return;
+            }
+
+            const optionExists = Array.from(selectEl.options).some(opt => opt.value === savedValue);
+            if (optionExists && savedValue !== customTriggerValue) {
+                selectEl.value = savedValue;
+                customEl.classList.add('hidden-el');
+                customEl.value = '';
+            } else {
+                selectEl.value = customTriggerValue;
+                customEl.classList.remove('hidden-el');
+                customEl.value = savedValue === customTriggerValue ? '' : savedValue;
+            }
+        }
+
+        // --- AUTENTICAÇÃO ---
         document.getElementById('logoutBtn').onclick = async () => {
             try {
                 await signOut(auth);
@@ -230,17 +719,18 @@
             }
         };
 
-        onAuthStateChanged(auth, u => { 
-            if(u) { 
-                user = u; 
-                document.getElementById('authStatus').textContent = "Conectado ao Sistema";
+        onAuthStateChanged(auth, u => {
+            if (u) {
+                user = u;
+                setCloudStatus('ok', 'Conectado');
                 document.getElementById('userDisplay').textContent = u.email;
-                loadClients(); 
+                loadClients();
             } else {
                 window.location.href = 'index.html';
             }
         });
 
+        // --- CAMPOS CONDICIONAIS ---
         document.getElementById('clientGoal').addEventListener('change', (e) => {
             document.getElementById('clientCustomGoal').classList.toggle('hidden-el', e.target.value !== 'Outro (Especificar)');
         });
@@ -251,89 +741,182 @@
             document.getElementById('clientCustomEquipment').classList.toggle('hidden-el', e.target.value !== 'Outro (Especificar Equipamento)');
         });
 
+        document.getElementById('clientStartDate').addEventListener('change', calculateEndDateFromStart);
+        document.getElementById('clientCycleTime').addEventListener('change', calculateEndDateFromStart);
+        document.getElementById('clientEndDate').addEventListener('change', updatePeriodBadge);
+
+        document.getElementById('addProgressionRowBtn').addEventListener('click', () => {
+            loadProgressionRows.push({ exercise: '', initial: '', w1: '', w2: '', w3: '', w4: '' });
+            renderLoadProgressionTable();
+            const inputs = document.querySelectorAll('#loadProgressionBody input[data-field="exercise"]');
+            if (inputs.length > 0) inputs[inputs.length - 1].focus();
+        });
+
+        document.getElementById('importExercisesBtn').addEventListener('click', () => {
+            importExercisesFromPlan(false);
+        });
+
+        setDefaultCycleDates();
+        renderLoadProgressionTable();
+
+        // --- LISTA E CARREGAMENTO DE ALUNOS ---
+        document.getElementById('searchClientsInput').addEventListener('input', () => {
+            renderClientsList(allClientsCache);
+        });
+
+        function renderClientsList(clients) {
+            const list = document.getElementById('clientsList');
+            const badge = document.getElementById('clientsCountBadge');
+            const term = (document.getElementById('searchClientsInput').value || '').toLowerCase().trim();
+
+            if (badge) badge.textContent = `(${clients.length})`;
+
+            const filtered = term
+                ? clients.filter(c =>
+                    (c.name || '').toLowerCase().includes(term) ||
+                    (c.goal || '').toLowerCase().includes(term)
+                )
+                : clients;
+
+            list.innerHTML = "";
+            if (filtered.length === 0) {
+                list.innerHTML = `<div class="text-zinc-500 italic text-xs text-center py-6">Nenhum aluno encontrado.</div>`;
+                return;
+            }
+
+            filtered.forEach(data => {
+                const isSelected = data.id === activeClientId;
+                const item = document.createElement('div');
+                item.className = `group flex items-center justify-between p-3 rounded-xl cursor-pointer border transition ${
+                    isSelected
+                        ? 'border-gold-500/60 bg-gold-500/10'
+                        : 'border-zinc-800 bg-card/70 hover:border-gold-500/40'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex-grow min-w-0 pr-2">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full ${isSelected ? 'bg-gold-500' : 'bg-zinc-600'} shrink-0"></span>
+                            <strong class="text-zinc-100 text-xs sm:text-sm truncate">${data.name || 'Sem nome'}</strong>
+                        </div>
+                        <small class="block pl-4 text-[11px] text-gold-400/80 truncate mt-0.5">
+                            ${data.goal || 'Sem objetivo'}${data.split ? ` • ${data.split}` : ''}
+                        </small>
+                    </div>
+                    <button type="button" class="delete-client-btn p-1.5 rounded-lg text-zinc-500 hover:bg-red-500/15 hover:text-red-400 opacity-70 sm:opacity-0 group-hover:opacity-100 transition" title="Excluir Aluno">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                `;
+
+                item.onclick = (e) => {
+                    if (e.target.closest('.delete-client-btn')) return;
+
+                    activeClientId = data.id;
+                    document.getElementById('editingBadge').classList.remove('hidden');
+
+                    // Preenche todos os campos salvos (retrocompatível com cadastros antigos)
+                    document.getElementById('clientName').value = data.name || '';
+                    if (data.gender) document.getElementById('clientGender').value = data.gender;
+                    if (data.age) document.getElementById('clientAge').value = data.age;
+                    if (data.level) document.getElementById('clientLevel').value = data.level;
+                    if (data.days) document.getElementById('clientDays').value = data.days;
+                    if (data.cycle) document.getElementById('clientCycleTime').value = data.cycle;
+                    document.getElementById('clientStartDate').value = data.startDate || '';
+                    document.getElementById('clientEndDate').value = data.endDate || '';
+                    if (data.startDate && !data.endDate) calculateEndDateFromStart();
+                    else updatePeriodBadge();
+                    document.getElementById('clientPreviousWorkout').value = data.previous || '';
+                    document.getElementById('clientLimitations').value = data.limitations || '';
+
+                    loadProgressionRows = Array.isArray(data.loadProgression)
+                        ? JSON.parse(JSON.stringify(data.loadProgression))
+                        : [];
+                    renderLoadProgressionTable();
+
+                    setSelectWithCustom('clientGoal', 'clientCustomGoal', data.goal, 'Outro (Especificar)');
+                    setSelectWithCustom('clientSplit', 'clientCustomSplit', data.split, 'Outro (Especificar Split)');
+                    setSelectWithCustom('clientEquipment', 'clientCustomEquipment', data.equipment, 'Outro (Especificar Equipamento)');
+
+                    if (data.html) {
+                        document.getElementById('treinoOutput').innerHTML = data.html;
+                        document.getElementById('treinoOutput').classList.remove('italic', 'text-zinc-400');
+                        document.getElementById('treinoOutput').classList.add('text-zinc-200');
+                        currentHtml = data.html;
+                        lastWorkoutContent = data.html;
+                        document.getElementById('saveBtn').disabled = false;
+                        document.getElementById('pdfBtn').disabled = false;
+                        document.getElementById('whatsappBtn').disabled = false;
+                    } else {
+                        currentHtml = "";
+                        lastWorkoutContent = "";
+                        document.getElementById('treinoOutput').innerHTML = `<div class="py-16 text-center text-xs text-zinc-500 not-italic">Perfil carregado. Clique em <strong>Gerar Próximo Treino</strong> para criar a prescrição.</div>`;
+                    }
+
+                    document.getElementById('displayClientName').textContent = data.name || 'Aluno';
+                    document.getElementById('displayClientMeta').textContent = `${data.goal || ''}${data.level ? ` • ${data.level}` : ''}${data.days ? ` • ${data.days}x/sem` : ''}`;
+
+                    updateGenerateButtonLabel();
+                    renderClientsList(allClientsCache);
+                    showToast(`Aluno ${data.name} carregado.`);
+                };
+
+                const deleteBtn = item.querySelector('.delete-client-btn');
+                deleteBtn.onclick = async (e) => {
+                    e.stopPropagation();
+                    const confirmed = await customConfirm(`Tem certeza que deseja excluir os dados de ${data.name}?`);
+                    if (confirmed) {
+                        try {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'clients', data.id));
+                            if (activeClientId === data.id) {
+                                document.getElementById('newClientBtn').click();
+                            }
+                            showToast(`Aluno ${data.name} removido.`);
+                        } catch (err) {
+                            console.error("Erro ao excluir:", err);
+                            showToast("Erro ao excluir aluno.", true);
+                        }
+                    }
+                };
+
+                list.appendChild(item);
+            });
+        }
+
         function loadClients() {
             if (!user) return;
             const q = query(collection(db, 'artifacts', appId, 'users', user.uid, 'clients'));
             onSnapshot(q, (snap) => {
-                const list = document.getElementById('clientsList');
-                list.innerHTML = "";
-                
-                if (snap.empty) {
-                    list.innerHTML = `<div class="text-slate-500 italic text-center py-4">Nenhum aluno salvo.</div>`;
-                    return;
-                }
-
-                snap.forEach(d => {
-                    const data = d.data();
-                    const item = document.createElement('div');
-                    item.className = "group flex items-center justify-between p-3 bg-slate-700/40 border border-slate-600/50 rounded-xl cursor-pointer hover:border-yellow-500/50 transition mb-2";
-                    
-                    item.innerHTML = `
-                        <div class="flex-grow">
-                            <strong class="text-slate-200">${data.name}</strong><br>
-                            <small class="text-yellow-500/70">${data.goal}</small>
-                        </div>
-                        <button class="delete-client-btn p-2 text-slate-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity" data-id="${d.id}" title="Excluir Aluno">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                        </button>
-                    `;
-
-                    item.onclick = (e) => {
-                        if (e.target.closest('.delete-client-btn')) return;
-                        activeClientId = d.id;
-                        document.getElementById('treinoOutput').innerHTML = data.html;
-                        currentHtml = data.html;
-                        lastWorkoutContent = data.html; 
-                        document.getElementById('displayClientName').textContent = data.name;
-                        document.getElementById('clientName').value = data.name;
-                        document.getElementById('saveBtn').disabled = false;
-                        document.getElementById('pdfBtn').disabled = false;
-                        document.getElementById('treinoOutput').classList.remove('italic');
-                    };
-
-                    const deleteBtn = item.querySelector('.delete-client-btn');
-                    deleteBtn.onclick = async (e) => {
-                        e.stopPropagation();
-                        const confirmDelete = confirm(`Tem certeza que deseja excluir os dados de ${data.name}?`);
-                        if (confirmDelete) {
-                            try {
-                                await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'clients', d.id));
-                                if (activeClientId === d.id) {
-                                    document.getElementById('newClientBtn').click();
-                                }
-                            } catch (err) {
-                                console.error("Erro ao excluir:", err);
-                            }
-                        }
-                    };
-                    list.appendChild(item);
-                });
-            }, (err) => console.error("Erro ao carregar clientes:", err));
+                setCloudStatus('ok', 'Nuvem Sincronizada');
+                allClientsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderClientsList(allClientsCache);
+            }, (err) => {
+                console.error("Erro ao carregar clientes:", err);
+                setCloudStatus('error', 'Erro Firestore');
+                showToast(`Erro ao carregar alunos (${err.code}).`, true);
+            });
         }
 
-        document.getElementById('clientForm').onsubmit = async (e) => {
-            e.preventDefault();
-            
-            if (!window.GEMINI_CONFIG || !window.GEMINI_CONFIG.apiKey || window.GEMINI_CONFIG.apiKey.includes("chaveapi")) {
-                alert("Erro: A chave da API não foi encontrada no arquivo config.js");
-                return;
-            }
-
-            document.getElementById('loadingOverlay').classList.remove('hidden');
-            
+        // --- COLETA DE DADOS DO FORMULÁRIO ---
+        function getCurrentFormData() {
             const goalValue = document.getElementById('clientGoal').value;
-            const finalGoal = goalValue === 'Outro (Especificar)' ? document.getElementById('clientCustomGoal').value : goalValue;
-            
+            const finalGoal = goalValue === 'Outro (Especificar)'
+                ? (document.getElementById('clientCustomGoal').value.trim() || goalValue)
+                : goalValue;
+
             const splitValue = document.getElementById('clientSplit').value;
-            const finalSplit = splitValue === 'Outro (Especificar Split)' ? document.getElementById('clientCustomSplit').value : splitValue;
+            const finalSplit = splitValue === 'Outro (Especificar Split)'
+                ? (document.getElementById('clientCustomSplit').value.trim() || splitValue)
+                : splitValue;
 
             const equipmentValue = document.getElementById('clientEquipment').value;
-            const finalEquipment = equipmentValue === 'Outro (Especificar Equipamento)' ? document.getElementById('clientCustomEquipment').value : equipmentValue;
+            const finalEquipment = equipmentValue === 'Outro (Especificar Equipamento)'
+                ? (document.getElementById('clientCustomEquipment').value.trim() || equipmentValue)
+                : equipmentValue;
 
-            const formData = {
-                name: document.getElementById('clientName').value,
+            return {
+                name: document.getElementById('clientName').value.trim(),
                 gender: document.getElementById('clientGender').value,
                 age: document.getElementById('clientAge').value,
                 level: document.getElementById('clientLevel').value,
@@ -341,23 +924,52 @@
                 split: finalSplit,
                 days: document.getElementById('clientDays').value,
                 cycle: document.getElementById('clientCycleTime').value,
+                startDate: document.getElementById('clientStartDate').value,
+                endDate: document.getElementById('clientEndDate').value,
                 equipment: finalEquipment,
                 previous: document.getElementById('clientPreviousWorkout').value,
-                limitations: document.getElementById('clientLimitations').value
+                limitations: document.getElementById('clientLimitations').value,
+                loadProgression: loadProgressionRows
             };
-            
+        }
+
+        // --- GERAÇÃO DE TREINO COM GEMINI (FALLBACK AUTOMÁTICO) ---
+        document.getElementById('clientForm').onsubmit = async (e) => {
+            e.preventDefault();
+
+            if (!window.GEMINI_CONFIG || !window.GEMINI_CONFIG.apiKey || window.GEMINI_CONFIG.apiKey.includes("chaveapi")) {
+                showToast("Erro: Chave da API não encontrada no arquivo config.js.", true);
+                return;
+            }
+
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.classList.remove('hidden');
+            loadingOverlay.classList.add('flex');
+
+            const formData = getCurrentFormData();
+            const startDateBr = formData.startDate ? formatDateBR(formData.startDate) : 'Não definida';
+            const endDateBr = formData.endDate ? formatDateBR(formData.endDate) : 'Não definida';
+
             let memoryInstruction = "";
             if (activeClientId && lastWorkoutContent) {
+                const loadsSummary = (Array.isArray(loadProgressionRows) && loadProgressionRows.length > 0)
+                    ? `\nHISTÓRICO DE CARGAS ATUAIS DO ALUNO:\n` + loadProgressionRows
+                        .filter(r => r.exercise)
+                        .map(r => `- ${r.exercise}: Inicial=${r.initial || '-'} | Sem1=${r.w1 || '-'} | Sem2=${r.w2 || '-'} | Sem3=${r.w3 || '-'} | Atual=${r.w4 || '-'}`)
+                        .join('\n')
+                    : '';
+
                 memoryInstruction = `
-                IMPORTANTE: Este aluno já possui um treino anterior. 
-                TREINO ANTERIOR (HTML): 
+                IMPORTANTE: Este aluno já possui um treino anterior.
+                TREINO ANTERIOR (HTML):
                 ---
                 ${lastWorkoutContent}
                 ---
-                Sua tarefa agora é evoluir este treino. Analise o que foi feito antes e aplique princípios de periodização: 
-                - Altere exercícios se necessário para novos estímulos.
-                - Ajuste volume (séries/reps) ou intensidade.
-                - Garanta que não seja uma cópia idêntica, mas uma progressão lógica.`;
+                ${loadsSummary}
+                Sua tarefa agora é evoluir este treino. Analise o que foi feito antes e aplique princípios de periodização:
+- Altere exercícios se necessário para novos estímulos.
+- Ajuste volume (séries/reps) ou intensidade considerando a progressão de cargas registrada.
+- Garanta que não seja uma cópia idêntica, mas uma progressão lógica.`;
             }
 
             const prompt = `Atue como um auxiliar de Personal Trainer, expert em Fisiologia do Exercício e Treinamento de Alta Performance. Seu objetivo é criar um protocolo de treinamento periodizado e técnico para auxiliar o trabalho do profissional de Educação Física, de acordo com o seguinte perfil:
@@ -365,103 +977,201 @@
             Nível: ${formData.level}, Objetivo principal: ${formData.goal}.
             Divisão de Treino (Split): ${formData.split}.
             Frequência: ${formData.days} dias por semana para um ciclo de ${formData.cycle} semanas.
+            Período do Ciclo: Início em ${startDateBr} | Término previsto em ${endDateBr}.
             Equipamento disponível: ${formData.equipment}.
             Limitações/Lesões: ${formData.limitations || 'Nenhuma'}.
             Notas Adicionais do Professor: ${formData.previous || 'Nenhuma'}.
             ${memoryInstruction}
 
             RETORNO OBRIGATÓRIO EM PORTUGUÊS:
-            1. Forneça uma tabela HTML estilizada com classes do Tailwind CSS.
-            2. A tabela deve ter colunas: Exercício, Séries/Reps, Intervalo e Observações Técnicas/Cadência.
-            3. Use cores que harmonizem com o dashboard (cinza escuro e amarelo).
-            4. Adicione uma breve introdução justificando as escolhas de progressão e dicas para o próximo ciclo.
-            5. Certifique-se de que as células da tabela contenham apenas o texto, sem tags extras complicadas, para facilitar a edição manual pelo professor.`;
+1. Forneça uma tabela HTML estilizada (sem markdown \`\`\`html) com colunas: Exercício, Séries/Reps, Intervalo e Observações Técnicas/Cadência.
+2. Separe claramente cada treino da divisão (ex: Treino A, Treino B, etc.) com subtítulos <h3>.
+3. Adicione uma breve introdução mencionando o período do ciclo (${startDateBr} a ${endDateBr}), justificando as escolhas de progressão e dicas para o próximo ciclo.
+4. Certifique-se de que as células da tabela contenham apenas o texto limpo, sem tags extras complicadas, para facilitar a edição manual pelo professor.`;
+
+            const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3-flash-preview'];
+
+            const generateWithFallback = async () => {
+                let lastError = null;
+                const apiKey = window.GEMINI_CONFIG.apiKey;
+
+                for (const model of modelsToTry) {
+                    const statusText = document.getElementById('aiProgressText');
+                    if (statusText) statusText.textContent = `Processando treino`;
+
+                    try {
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: prompt }] }]
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const errBody = await response.json().catch(() => ({}));
+                            lastError = new Error(errBody.error?.message || `HTTP ${response.status}`);
+                            if (response.status === 404 || response.status === 400) continue;
+                            throw lastError;
+                        }
+
+                        const data = await response.json();
+                        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+                        if (text) return text;
+                    } catch (err) {
+                        lastError = err;
+                    }
+                }
+                throw lastError || new Error("Não foi possível conectar à API Gemini.");
+            };
 
             try {
-                const apiKey = window.GEMINI_CONFIG.apiKey;
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-                
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }]
-                    })
-                });
+                const rawText = await generateWithFallback();
+                const resultText = rawText.replace(/```html|```/g, "").trim();
 
-                if (!response.ok) {
-                    const errBody = await response.json();
-                    throw new Error(errBody.error?.message || "Erro na API.");
-                }
+                const outEl = document.getElementById('treinoOutput');
+                outEl.innerHTML = resultText;
+                outEl.classList.remove('italic', 'text-zinc-400');
+                outEl.classList.add('text-zinc-200');
 
-                const data = await response.json();
-                let resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-                
-                resultText = resultText.replace(/```html|```/g, "").trim();
-
-                document.getElementById('treinoOutput').innerHTML = resultText;
-                document.getElementById('treinoOutput').classList.remove('italic');
                 currentHtml = resultText;
                 document.getElementById('displayClientName').textContent = formData.name;
+                document.getElementById('displayClientMeta').textContent = `${formData.goal} • ${formData.level} • ${formData.days}x/sem (${formData.cycle} semanas)`;
+                updatePeriodBadge();
                 document.getElementById('saveBtn').disabled = false;
                 document.getElementById('pdfBtn').disabled = false;
+                document.getElementById('whatsappBtn').disabled = false;
 
+                if (loadProgressionRows.length === 0) {
+                    importExercisesFromPlan(true);
+                }
+
+                showToast("Treino gerado com sucesso! Revise ou clique em Salvar.");
             } catch (err) {
                 console.error(err);
-                document.getElementById('treinoOutput').innerHTML = `<div class="p-4 bg-red-900/20 text-red-400 border border-red-500/50 rounded-lg">Erro ao gerar treino: ${err.message}</div>`;
+                document.getElementById('treinoOutput').innerHTML = `
+                    <div class="rounded-xl border border-red-500/40 bg-red-500/10 p-5 text-red-300 not-italic">
+                        <strong class="block text-sm">Erro ao gerar treino</strong>
+                        <p class="mt-1 text-xs font-mono">${err.message}</p>
+                    </div>`;
             } finally {
-                document.getElementById('loadingOverlay').classList.add('hidden');
+                loadingOverlay.classList.add('hidden');
+                loadingOverlay.classList.remove('flex');
             }
         };
 
-        // Atualiza o conteúdo atual sempre que houver edição manual
+        // --- SALVAMENTO MANUAL E AUTO-SAVE ---
+        async function persistClientData(isAutoSave = false) {
+            if (!user) return;
+            const formData = getCurrentFormData();
+            if (!formData.name) {
+                if (!isAutoSave) showToast("Preencha o nome do aluno antes de salvar.", true);
+                return;
+            }
+
+            const id = activeClientId || `client_${Date.now()}`;
+            setCloudStatus('syncing', isAutoSave ? 'Salvando edição...' : 'Salvando...');
+
+            try {
+                const payload = {
+                    ...formData,
+                    html: currentHtml || "",
+                    updatedAt: serverTimestamp()
+                };
+
+                await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'clients', id), payload, { merge: true });
+
+                if (currentHtml) lastWorkoutContent = currentHtml;
+                activeClientId = id;
+                document.getElementById('editingBadge').classList.remove('hidden');
+                updateGenerateButtonLabel();
+                setCloudStatus('ok', isAutoSave ? 'Edição Salva' : 'Nuvem Sincronizada');
+
+                if (!isAutoSave) {
+                    showToast("Dados e treino salvos na nuvem com sucesso!");
+                }
+            } catch (e) {
+                console.error("Erro ao salvar:", e);
+                setCloudStatus('error', 'Erro ao salvar');
+                if (!isAutoSave) showToast("Erro ao salvar no banco de dados.", true);
+            }
+        }
+
+        // Auto-save 0,8s após parar de editar o treino manualmente
         document.getElementById('treinoOutput').addEventListener('input', () => {
             currentHtml = document.getElementById('treinoOutput').innerHTML;
+            if (!activeClientId || !user) return;
+
+            if (autoSaveTimer) clearTimeout(autoSaveTimer);
+            setCloudStatus('syncing', 'Digitando...');
+            autoSaveTimer = setTimeout(() => {
+                persistClientData(true);
+            }, 800);
         });
 
-        document.getElementById('saveBtn').onclick = async () => {
-            if (!user || !currentHtml) return;
-            const id = activeClientId || `client_${Date.now()}`;
-            try {
-                await setDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'clients', id), {
-                    name: document.getElementById('clientName').value,
-                    goal: document.getElementById('clientGoal').value,
-                    html: currentHtml, // Salva o HTML editado
-                    updatedAt: serverTimestamp()
-                }, { merge: true });
-                alert("Treino e progresso salvos com sucesso!");
-                lastWorkoutContent = currentHtml; 
-                activeClientId = id;
-            } catch (e) {
-                alert("Erro ao salvar no banco de dados.");
-                console.error(e);
-            }
+        document.getElementById('saveBtn').onclick = () => persistClientData(false);
+        document.getElementById('saveProfileOnlyBtn').onclick = () => persistClientData(false);
+
+        // --- COPIAR PARA WHATSAPP ---
+        document.getElementById('whatsappBtn').onclick = () => {
+            const output = document.getElementById('treinoOutput');
+            const name = document.getElementById('clientName').value.trim() || 'Aluno';
+            const rawText = output.innerText.replace(/\n{3,}/g, '\n\n').trim();
+            const message = `🏋️‍♂️ *PROTOCOLO DE TREINO - ${name.toUpperCase()}*\n_Personal Trainer AI Pro_\n\n${rawText}`;
+
+            const ta = document.createElement('textarea');
+            ta.value = message;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+
+            showToast("Treino copiado! Cole diretamente no WhatsApp do aluno.");
         };
 
+        // --- EXPORTAR PDF ---
         document.getElementById('pdfBtn').onclick = () => {
             const element = document.getElementById('treinoOutput');
-            const name = document.getElementById('clientName').value || "Treino";
-            html2pdf().from(element).set({ 
-                margin: 10, 
-                filename: `Treino_${name}.pdf`,
+            const name = document.getElementById('clientName').value.trim() || "Treino";
+            element.blur();
+
+            showToast("Gerando PDF...");
+            html2pdf().from(element).set({
+                margin: 10,
+                filename: `Treino_${name.replace(/\s+/g, '_')}.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, backgroundColor: '#0f172a' },
+                html2canvas: { scale: 2, backgroundColor: '#0f1015', useCORS: true },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            }).save();
+            }).save().then(() => showToast("PDF exportado com sucesso!"));
         };
 
+        // --- NOVO CLIENTE ---
         document.getElementById('newClientBtn').onclick = () => {
             document.getElementById('clientForm').reset();
             activeClientId = null;
+            currentHtml = "";
             lastWorkoutContent = "";
-            document.getElementById('treinoOutput').innerHTML = "Campos limpos. Pronto para nova geração.";
-            document.getElementById('treinoOutput').classList.add('italic');
+            loadProgressionRows = [];
+            setDefaultCycleDates();
+            renderLoadProgressionTable();
+            document.getElementById('editingBadge').classList.add('hidden');
+            document.getElementById('treinoOutput').innerHTML = `
+                <div class="flex h-80 flex-col items-center justify-center text-center text-zinc-500 not-italic">
+                    <p class="font-medium text-zinc-300">Campos limpos • Pronto para nova prescrição</p>
+                    <p class="mt-1 text-xs text-zinc-500">Preencha os dados do aluno ao lado e clique em Gerar Próximo Treino.</p>
+                </div>`;
             document.getElementById('displayClientName').textContent = "Nova Prescrição";
+            document.getElementById('displayClientMeta').textContent = "Clique no texto abaixo para editar diretamente • Auto-save ativo";
             document.getElementById('saveBtn').disabled = true;
             document.getElementById('pdfBtn').disabled = true;
+            document.getElementById('whatsappBtn').disabled = true;
             document.getElementById('clientCustomGoal').classList.add('hidden-el');
             document.getElementById('clientCustomSplit').classList.add('hidden-el');
             document.getElementById('clientCustomEquipment').classList.add('hidden-el');
+            updateGenerateButtonLabel();
+            renderClientsList(allClientsCache);
+            showToast("Formulário limpo para novo aluno.");
         };
     </script>
 </body>
